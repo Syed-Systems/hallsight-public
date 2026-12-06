@@ -1,0 +1,91 @@
+# HallSight (Hall Site) — Full Reference (llms-full.txt)
+
+> Complete product, architecture, security, and FAQ reference for HallSight (Hall Site) by Syed Systems (SMCTi). Last updated: 2026-12-06.
+
+## Overview
+**HallSight** (*listed as **Hall Site** on syedsystems.dev*) is an observe-only institutional hall-entry evidence correlation and human review workspace engineered by **[Syed Systems](https://syedsystems.dev)** (division of **SMCTi**). It correlates gate camera observations, enrolled resident identity records, and presented RFID credentials into five transparent policy outcomes—surfacing uncertainty and system faults explicitly so authorized hall staff can review entries without automated door actuation.
+
+> **Observe-Only by Design:** HallSight records evidence and uncertainty for human review. It **cannot unlock, lock, or deny a door** and is explicitly not an access-control, disciplinary, certified biometric, or liveness product. HallSight is currently a **research prototype / scoped institutional pilot**; thresholds remain uncalibrated until each institution completes its required calibration study.
+
+---
+
+# HallSight Capabilities & Operator Workflows
+
+## Evidence Correlation & Review
+- Correlates gate camera observations (single-camera FACE model or multi-camera FACE + OVERHEAD model), enrolled resident identity records, and RFID credential reads.
+- Presents five clear policy outcomes to authorized staff with explicit uncertainty indicators rather than silent pass/fail guesses.
+
+## Operational Console (`hall-dashboard`)
+- **Live Monitoring & Human Review:** Inspect active gate observations and correlate flagged events.
+- **Enrollment & Calibration:** Manage authorized enrollment records and threshold calibration studies (uncalibrated defaults are explicitly rejected).
+- **Audit & System Health:** Surface camera health, dropped frames, edge node status, and written-reason audit logs distinctly from finalized passage events.
+
+## Signed Offline Pilot Packaging
+- Targets x86-64 Linux appliances (Ubuntu 24.04 LTS reference host with NVIDIA GPU) with hash-pinned ONNX Runtime/model inventories and explicit lead approval before edge nodes receive galleries.
+
+
+---
+
+# HallSight System Architecture
+
+```mermaid
+flowchart LR
+    Staff["Authorized Staff Browser"] -- "HTTPS" --> Dashboard["hall-dashboard
+(Next.js Operator UI)"]
+    Dashboard -- "HTTPS" --> Control["hall-control
+(Rust Loco: auth · policy · integrity · audit)"]
+    Control --- DB[("PostgreSQL
+Private to hall-control")]
+    Cam["Gate Camera(s) + RFID"] --> Vision["hall-vision
+(Rust Edge Node · Disk-Backed Outbox)"]
+    Vision -- "Outbound mTLS" --> Gateway["Authenticated Node Gateway"]
+    Gateway --> Control
+```
+
+## Component Boundaries
+| Component | Responsibility |
+| :--- | :--- |
+| **`hall-dashboard`** | Next.js operator interface for live monitoring, review, enrollment, calibration, audit, and system health. |
+| **`hall-control`** | Rust Loco service acting as the single database owner for persistence, authentication, policy evaluation, integrity, gallery management, and audit logs. |
+| **`hall-vision`** | Plain Rust edge node for cameras, detection, recognition, passage fusion, and disk-backed durable event delivery. Holds no database and exposes no web listener. |
+| **`hall-shared`** | Shared Rust wire-contract types from which dashboard TypeScript types are generated. |
+
+
+---
+
+# HallSight Security, Safety & Privacy Boundaries
+
+- **Zero Door Actuation (`ObserveOnly`):** The architecture provides no relay, lock, or door-control pathway. All access decisions remain human-operated.
+- **No Silent Threshold Defaults:** Uncalibrated thresholds are explicitly rejected rather than falling back to unsafe guesses.
+- **Single Database Owner:** Only `hall-control` holds PostgreSQL credentials; edge nodes operate with zero direct database access.
+- **Authenticated Transport:** All API and edge-node traffic uses TLS / outbound mTLS with no development authentication bypasses.
+- **Purpose-Limited Access & Audit Trails:** Sensitive views and actions require authorization, written reasons, and immutable audit records. Resident movement history is not exposed in the UI.
+- **Biometric Template Sensitivity:** Face templates are sensitive and immutable if disclosed; every pilot requires strict legal, privacy, and third-party model-license review prior to deployment.
+
+Report security concerns privately to **[info@syedsystems.dev](mailto:info@syedsystems.dev)** (48-business-hour SLA).
+
+
+---
+
+# HallSight Frequently Asked Questions
+
+### Can HallSight open, lock, or deny access at a university hall door?
+No. HallSight is strictly **observe-only by design** (`ObserveOnly`). It records and correlates camera, identity, and RFID evidence for human staff review and has zero door-actuation capability.
+
+### Is HallSight a production commercial access-control product?
+No. HallSight is a research prototype and scoped institutional pilot workspace. Each deployment requires calibration studies, hardware qualification, privacy review, and model-licensing review.
+
+### How does HallSight handle network outages at a gate?
+The Rust `hall-vision` edge process stores finalized events in a local disk-backed outbox and delivers them reliably over authenticated outbound mTLS once connectivity is available, surfacing any faults visibly.
+
+### How can an institution inquire about a pilot?
+Contact **[Syed Systems](https://syedsystems.dev/request-demo)** or email **[info@syedsystems.dev](mailto:info@syedsystems.dev)**.
+
+
+---
+
+## Corporate Operator & Contact
+- Operating Brand: Syed Systems (https://syedsystems.dev)
+- Registered Entity: Syed Monsur Construction Technology & ideas Ltd. (SMCTi, https://smctiltd.com), Dhaka, Bangladesh
+- Official Hub: https://syed-systems.github.io/
+- Contact & Security: info@syedsystems.dev (48-business-hour SLA)
